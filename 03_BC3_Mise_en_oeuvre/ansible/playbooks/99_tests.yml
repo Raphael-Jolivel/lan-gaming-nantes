@@ -1,0 +1,56 @@
+---
+# Tests de recette automatiques. Le résultat sert de trace (capture ou log).
+- name: Vérifier les services depuis le client
+  hosts: clients
+  gather_facts: false
+  tasks:
+    - name: Redemander une adresse DHCP sur l'interface de test
+      ansible.builtin.command: networkctl renew ens19
+      changed_when: false
+
+    - name: Attendre le bail
+      ansible.builtin.pause:
+        seconds: 5
+
+    - name: Lire l'adresse obtenue
+      ansible.builtin.command: ip -4 -o addr show ens19
+      register: adresse
+      changed_when: false
+
+    - name: "TEST DHCP – le client a une adresse dans la plage Kea"
+      ansible.builtin.assert:
+        that: "'10.44.20.1' in adresse.stdout"
+        success_msg: "OK : {{ adresse.stdout.split()[3] }}"
+        fail_msg: "KO : pas d'adresse Kea sur ens19 ({{ adresse.stdout }})"
+
+    - name: Résoudre les noms internes sur chaque DNS
+      ansible.builtin.command: "dig +short @{{ item.0 }} {{ item.1 }}.{{ domaine_lan }}"
+      register: resolution
+      changed_when: false
+      loop: "{{ dns_serveurs | product(['srv-01', 'srv-02']) | list }}"
+
+    - name: "TEST DNS – chaque serveur répond pour chaque nom"
+      ansible.builtin.assert:
+        that: item.stdout | length > 0
+        success_msg: "OK : {{ item.item.1 }} -> {{ item.stdout }} (via {{ item.item.0 }})"
+        fail_msg: "KO : {{ item.item.1 }} non résolu via {{ item.item.0 }}"
+        quiet: false
+      loop: "{{ resolution.results }}"
+      loop_control:
+        label: "{{ item.item.1 }} via {{ item.item.0 }}"
+
+- name: Vérifier le durcissement SSH sur les serveurs
+  hosts: serveurs
+  gather_facts: false
+  tasks:
+    - name: Lire la config SSH effective
+      ansible.builtin.command: sshd -T
+      register: sshd
+      changed_when: false
+
+    - name: "TEST SÉCU – pas de root ni de mot de passe en SSH"
+      ansible.builtin.assert:
+        that:
+          - "'permitrootlogin no' in sshd.stdout"
+          - "'passwordauthentication no' in sshd.stdout"
+        success_msg: "OK : SSH durci sur {{ inventory_hostname }}"

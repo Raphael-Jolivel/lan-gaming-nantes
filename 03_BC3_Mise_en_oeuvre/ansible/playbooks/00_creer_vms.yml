@@ -1,0 +1,65 @@
+---
+# Crée les VM de test (srv-01, srv-02, client-01) en clonant le modèle Debian
+# via l'API Proxmox. Lancement :
+#   ansible-playbook playbooks/00_creer_vms.yml --ask-vault-pass
+- name: Créer les VM de test sur le cluster Proxmox
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../inventaires/lab/vault_proxmox.yml
+  vars:
+    api: &api
+      api_host: "{{ pve_api_host }}"
+      api_user: "{{ pve_api_user }}"
+      api_token_id: "{{ pve_token_id }}"
+      api_token_secret: "{{ pve_token_secret }}"
+      validate_certs: false        # certificat auto-signé du lab
+    vms: "{{ groups['serveurs'] + groups['clients'] }}"
+
+  tasks:
+    - name: Cloner le modèle
+      community.proxmox.proxmox_kvm:
+        <<: *api
+        node: "{{ pve_node }}"
+        clone: "{{ pve_template_name }}"
+        name: "{{ item }}"
+        newid: "{{ hostvars[item].vmid }}"
+        full: true
+        storage: "{{ pve_storage }}"
+        timeout: 300
+      loop: "{{ vms }}"
+
+    - name: Configurer réseau et cloud-init
+      community.proxmox.proxmox_kvm:
+        <<: *api
+        node: "{{ pve_node }}"
+        vmid: "{{ hostvars[item].vmid }}"
+        update: true
+        net:
+          net0: "virtio,bridge={{ pve_bridge_lab }}"
+          net1: "virtio,bridge={{ pve_bridge_test }}"
+        ipconfig:
+          ipconfig0: "ip={{ hostvars[item].ansible_host }}/{{ lab_cidr }},gw={{ lab_gateway }}"
+          ipconfig1: >-
+            {{ 'ip=' ~ hostvars[item].ip_lan ~ '/' ~ reseau_test_masque
+               if hostvars[item].ip_lan is defined else 'ip=dhcp' }}
+        ciuser: ansible
+        sshkeys: "{{ cle_ssh_ansible }}"
+      loop: "{{ vms }}"
+
+    - name: Démarrer les VM
+      community.proxmox.proxmox_kvm:
+        <<: *api
+        node: "{{ pve_node }}"
+        vmid: "{{ hostvars[item].vmid }}"
+        state: started
+      loop: "{{ vms }}"
+
+    - name: Attendre que SSH réponde
+      ansible.builtin.wait_for:
+        host: "{{ hostvars[item].ansible_host }}"
+        port: 22
+        timeout: 300
+      loop: "{{ vms }}"

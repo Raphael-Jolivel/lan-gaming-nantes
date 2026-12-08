@@ -1,0 +1,31 @@
+// {{ ansible_managed }}
+{
+  "Dhcp4": {
+    // Écoute UNIQUEMENT sur le réseau de test isolé (vmbr44)
+    "interfaces-config": { "interfaces": [ "ens19" ] },
+
+    "lease-database": { "type": "memfile", "persist": true, "lfc-interval": 3600 },
+    "valid-lifetime": {{ dhcp_duree_bail }},
+
+    "option-data": [
+      { "name": "domain-name-servers", "data": "{{ dns_serveurs | join(', ') }}" },
+      { "name": "domain-name", "data": "{{ domaine_lan }}" }
+    ],
+
+    "subnet4": [
+      {
+        "id": 20,
+        "subnet": "{{ reseau_test }}",
+        "pools": [ { "pool": "{{ dhcp_plage_debut }} - {{ dhcp_plage_fin }}" } ]
+      }
+    ],
+
+    "loggers": [
+      {
+        "name": "kea-dhcp4",
+        "output-options": [ { "output": "syslog" } ],
+        "severity": "INFO"
+      }
+    ]
+  }
+}

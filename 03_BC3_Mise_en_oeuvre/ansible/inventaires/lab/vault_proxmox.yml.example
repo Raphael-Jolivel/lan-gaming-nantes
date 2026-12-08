@@ -1,0 +1,7 @@
+---
+# Copier en vault_proxmox.yml puis chiffrer :
+#   ansible-vault encrypt inventaires/lab/vault_proxmox.yml
+# Le fichier chiffré peut être commité, jamais la version en clair.
+pve_api_user: ansible@pve
+pve_token_id: lab
+pve_token_secret: "00000000-0000-0000-0000-000000000000"

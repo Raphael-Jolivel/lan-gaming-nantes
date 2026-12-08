@@ -1,0 +1,5 @@
+---
+- name: Base système commune à toutes les VM
+  hosts: all:!localhost
+  roles:
+    - base

@@ -1,0 +1,34 @@
+---
+# ---- Proxmox (utilisé par playbooks/00_creer_vms.yml) ----
+pve_api_host: 192.168.1.201          # À ADAPTER : IP d'un des 3 nœuds
+pve_node: pve1                       # À ADAPTER : nœud où créer les VM de test
+pve_template_name: tpl-debian13      # Modèle créé par scripts/creer_modele_debian.sh
+pve_storage: local-lvm               # À ADAPTER
+pve_bridge_lab: vmbr0                # Bridge du réseau du lab (accès Ansible + Internet)
+pve_bridge_test: vmbr44              # Bridge isolé, sans port physique
+lab_cidr: 24                         # Masque du réseau du lab
+lab_gateway: 192.168.1.254           # À ADAPTER : passerelle du lab
+cle_ssh_ansible: "ssh-ed25519 AAAA... ansible@controleur"   # À ADAPTER
+
+# ---- Réseau de test ----
+domaine_lan: lan.sdv-nantes.local
+reseau_test: 10.44.20.0/24
+reseau_test_masque: 24
+dns_serveurs: [10.44.20.11, 10.44.20.12]
+dhcp_plage_debut: 10.44.20.100
+dhcp_plage_fin: 10.44.20.150
+dhcp_duree_bail: 43200               # 12 h, une journée de LAN
+
+# ---- Base système ----
+fuseau_horaire: Europe/Paris
+serveurs_ntp: [0.fr.pool.ntp.org, 1.fr.pool.ntp.org]
+paquets_base: [vim, curl, htop, bind9-dnsutils, tcpdump, chrony, sudo]
+
+# Comptes nominatifs (pas de compte admin partagé)
+admins:
+  - nom: adm-raphael
+    cle_ssh: ""     # coller la clé publique
+  - nom: adm-ethan
+    cle_ssh: ""
+  - nom: adm-edouard
+    cle_ssh: ""

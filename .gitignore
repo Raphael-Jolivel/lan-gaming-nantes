@@ -1,0 +1,29 @@
+# Secrets : jamais dans le dépôt
+*.key
+*.pem
+*.pfx
+*.p12
+*.kdbx
+.env
+.env.*
+!.env.example
+secrets/
+*secret*
+*password*
+*.tfvars
+!*.tfvars.example
+terraform.tfstate*
+.terraform/
+vault_pass*
+
+# Exports de config bruts (à nettoyer avant commit)
+*_raw.conf
+*.backup
+
+# Divers
+.DS_Store
+Thumbs.db
+~$*
+*.tmp
+.vscode/
+.idea/

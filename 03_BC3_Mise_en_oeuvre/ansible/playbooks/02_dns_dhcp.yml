@@ -1,0 +1,10 @@
+---
+- name: Serveurs DNS (Unbound)
+  hosts: dns
+  roles:
+    - dns
+
+- name: Serveur DHCP (Kea)
+  hosts: dhcp
+  roles:
+    - dhcp

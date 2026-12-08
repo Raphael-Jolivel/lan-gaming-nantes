@@ -1,0 +1,5 @@
+---
+- name: Redémarrer unbound
+  ansible.builtin.service:
+    name: unbound
+    state: restarted

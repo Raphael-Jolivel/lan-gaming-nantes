@@ -1,0 +1,79 @@
+---
+- name: Définir le nom d'hôte
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+
+- name: Installer les paquets de base
+  ansible.builtin.apt:
+    name: "{{ paquets_base + ['qemu-guest-agent'] }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Démarrer l'agent QEMU (IP visible dans Proxmox)
+  ansible.builtin.service:
+    name: qemu-guest-agent
+    state: started
+    enabled: true
+
+- name: Régler le fuseau horaire
+  community.general.timezone:
+    name: "{{ fuseau_horaire }}"
+
+- name: Sources NTP communes (logs horodatés cohérents)
+  ansible.builtin.copy:
+    dest: /etc/chrony/sources.d/lan.sources
+    content: |
+      # Géré par Ansible – ne pas modifier à la main
+      {% for s in serveurs_ntp %}
+      server {{ s }} iburst
+      {% endfor %}
+    mode: "0644"
+  notify: Redémarrer chrony
+
+- name: Autoriser les clients NTP du réseau LAN (serveurs uniquement)
+  ansible.builtin.copy:
+    dest: /etc/chrony/conf.d/lan.conf
+    content: |
+      # Géré par Ansible
+      allow 10.44.0.0/16
+    mode: "0644"
+  when: "'serveurs' in group_names"
+  notify: Redémarrer chrony
+
+- name: Créer les comptes admin nominatifs
+  ansible.builtin.user:
+    name: "{{ item.nom }}"
+    groups: sudo
+    append: true
+    shell: /bin/bash
+  loop: "{{ admins }}"
+  loop_control:
+    label: "{{ item.nom }}"
+
+- name: Déposer les clés SSH des admins
+  ansible.posix.authorized_key:
+    user: "{{ item.nom }}"
+    key: "{{ item.cle_ssh }}"
+  loop: "{{ admins }}"
+  loop_control:
+    label: "{{ item.nom }}"
+  when: item.cle_ssh | length > 0
+
+- name: Sudo sans mot de passe pour les admins (lab)
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/admins-lan
+    content: |
+      {% for a in admins %}
+      {{ a.nom }} ALL=(ALL) NOPASSWD:ALL
+      {% endfor %}
+    mode: "0440"
+    validate: visudo -cf %s
+
+- name: Durcir SSH (pas de root, pas de mot de passe)
+  ansible.builtin.template:
+    src: sshd_lan.conf.j2
+    dest: /etc/ssh/sshd_config.d/10-lan.conf
+    mode: "0644"
+    validate: sshd -t -f %s
+  notify: Recharger ssh

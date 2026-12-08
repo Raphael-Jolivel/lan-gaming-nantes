@@ -1,0 +1,10 @@
+---
+# Tout configurer puis tester (les VM doivent exister, voir 00_creer_vms.yml)
+- name: Base système
+  ansible.builtin.import_playbook: playbooks/01_base.yml
+
+- name: DNS et DHCP
+  ansible.builtin.import_playbook: playbooks/02_dns_dhcp.yml
+
+- name: Tests
+  ansible.builtin.import_playbook: playbooks/99_tests.yml

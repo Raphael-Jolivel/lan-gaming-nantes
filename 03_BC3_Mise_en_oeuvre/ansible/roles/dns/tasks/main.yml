@@ -1,0 +1,19 @@
+---
+- name: Installer Unbound
+  ansible.builtin.apt:
+    name: unbound
+    state: present
+
+- name: Déployer la configuration de la zone LAN
+  ansible.builtin.template:
+    src: lan.conf.j2
+    dest: /etc/unbound/unbound.conf.d/lan.conf
+    mode: "0644"
+    validate: unbound-checkconf %s
+  notify: Redémarrer unbound
+
+- name: Unbound démarré et activé
+  ansible.builtin.service:
+    name: unbound
+    state: started
+    enabled: true

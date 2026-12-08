@@ -1,0 +1,10 @@
+---
+- name: Redémarrer chrony
+  ansible.builtin.service:
+    name: chrony
+    state: restarted
+
+- name: Recharger ssh
+  ansible.builtin.service:
+    name: ssh
+    state: reloaded

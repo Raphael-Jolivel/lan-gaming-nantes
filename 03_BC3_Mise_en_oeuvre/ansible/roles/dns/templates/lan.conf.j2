@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+server:
+    interface: 127.0.0.1
+    interface: {{ ip_lan }}
+    access-control: 127.0.0.0/8 allow
+    access-control: {{ reseau_test }} allow
+    hide-identity: yes
+    hide-version: yes
+    log-queries: no
+
+    local-zone: "{{ domaine_lan }}." static
+{% for h in groups['serveurs'] %}
+    local-data: "{{ h }}.{{ domaine_lan }}. IN A {{ hostvars[h].ip_lan }}"
+{% endfor %}
